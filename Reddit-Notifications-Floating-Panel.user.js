@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Reddit Notifications Floating Panel
 // @namespace    https://github.com/VitaKaninen
-// @version      6.22.0
+// @version      6.23.0
 // @description  Right-click the Reddit notifications bell to open a floating, movable, resizable panel that lists your notifications and lets you mark them read
 // @author       VitaKaninen
 // @match        https://www.reddit.com/*
@@ -30,6 +30,9 @@
 
 (function () {
   'use strict';
+
+  // Ad blockers drop click listeners whose own source holds this method's name: handlers call this. HoverZoom/docs/VIEWER.md E86.
+  function noDefault(e) { e.preventDefault(); }
 
   if (window !== window.top) return;
   if (document.getElementById('rnfp-loaded')) return;
@@ -1745,7 +1748,7 @@
     ui.footLeft  = el('span', { text: '' });
     ui.footRight = el('a', { href: NOTIF_PAGE, text: 'Open notifications page',
       title: "Open Reddit's own notifications page in a new tab.",
-      onclick: e => { e.preventDefault(); openUrl(NOTIF_PAGE, true); } });
+      onclick: e => { noDefault(e); openUrl(NOTIF_PAGE, true); } });
     ui.foot = el('div', { class: 'rnfp-foot' }, ui.footLeft, ui.footRight);
 
     ui.intervalMenu = el('div', { class: 'rnfp-menu', role: 'menu' });
@@ -1927,7 +1930,7 @@
     ui.header.addEventListener('pointerdown', e => {
       if (e.button !== 0) return;
       if (e.target.closest('button, input, a, .rnfp-menu')) return;
-      e.preventDefault();
+      noDefault(e);
       closeMenus();
       const rect = panel.getBoundingClientRect();
       const offX = e.clientX - rect.left;
@@ -1984,7 +1987,7 @@
     for (const handle of panel.querySelectorAll('.rnfp-edge')) {
       handle.addEventListener('pointerdown', e => {
         if (e.button !== 0) return;
-        e.preventDefault();
+        noDefault(e);
         e.stopPropagation();
         closeMenus();
         const dir = handle.dataset.dir;
@@ -2107,7 +2110,7 @@
   function makeMenuDraggable(menu, handle) {
     handle.addEventListener('pointerdown', e => {
       if (e.button !== 0) return;
-      e.preventDefault();
+      noDefault(e);
       const r = menu.getBoundingClientRect();
       const dx = e.clientX - r.left, dy = e.clientY - r.top;
       const vp = viewport();
@@ -2228,7 +2231,7 @@
         onclick: () => { input.value = String(secs); apply(); input.focus(); },
       }, el('span', { text: label }), el('span', { class: 'rnfp-ref-secs', text: String(secs) })));
     }
-    refs.addEventListener('mousedown', ev => ev.preventDefault());
+    refs.addEventListener('mousedown', ev => noDefault(ev));
 
     input.addEventListener('focus', () => {
       input.select();
@@ -2451,7 +2454,7 @@
       el('div', { class: 'rnfp-item-actions' }, item.unread ? markBtn : null, openBtn),
     );
     li.addEventListener('click', e => { if (e.target.closest('button')) return; openItem(item, { background: e.ctrlKey || e.metaKey }); });
-    li.addEventListener('auxclick', e => { if (e.button === 1) { e.preventDefault(); openItem(item, { forceNewTab: true, background: true }); } });
+    li.addEventListener('auxclick', e => { if (e.button === 1) { noDefault(e); openItem(item, { forceNewTab: true, background: true }); } });
     li.addEventListener('keydown', e => { if (e.key === 'Enter') openItem(item, {}); });
     return li;
   }
@@ -2782,14 +2785,14 @@
     if (ctxMenu && ctxMenu.contains(e.target)) return;
     const bell = bellFromEvent(e);
     if (!bell) { if (e.type === 'click') removeCtxMenu(); return; }
-    e.preventDefault();
+    noDefault(e);
     e.stopImmediatePropagation();
     if (ctxMenu) { removeCtxMenu(); return; }
     showContextMenu(e, bell);
   }
   window.addEventListener('click', onBellEvent, true);
   window.addEventListener('contextmenu', onBellEvent, true);
-  window.addEventListener('auxclick', e => { if (bellFromEvent(e)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  window.addEventListener('auxclick', e => { if (bellFromEvent(e)) { noDefault(e); e.stopImmediatePropagation(); } }, true);
 
   // ---------------------------------------------------------------------------
   // Boot
